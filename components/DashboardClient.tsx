@@ -17,6 +17,13 @@ interface Profile {
   fargo_rating: number
   wins?: number
   losses?: number
+  role?: string
+}
+
+interface MatchResult {
+  winner_id: string
+  score_challenger: number
+  score_defender: number
 }
 
 interface Match {
@@ -28,6 +35,8 @@ interface Match {
   race_to: number
   venue_id?: string
   scheduled_time?: string
+  challenger_result?: MatchResult | null
+  defender_result?: MatchResult | null
 }
 
 interface Venue {
@@ -41,15 +50,19 @@ interface DashboardClientProps {
   currentUser: Profile
   initialMatches: Match[]
   venues: Venue[]
+  challengeRange?: number
 }
 
-export default function DashboardClient({ profiles, currentUser, initialMatches, venues }: DashboardClientProps) {
+export default function DashboardClient({ profiles, currentUser, initialMatches, venues, challengeRange = 5 }: DashboardClientProps) {
   const [selectedRival, setSelectedRival] = useState<Profile | null>(null)
   const [activeMatch, setActiveMatch] = useState<Match | null>(null)
   const [pendingChallenge, setPendingChallenge] = useState<Match | null>(null)
 
   const pendingMatches = initialMatches?.filter((m) => m.status === 'challenged' && m.defender_id === currentUser?.id)
-  const scheduledMatches = initialMatches?.filter((m) => m.status === 'scheduled' && (m.defender_id === currentUser?.id || m.challenger_id === currentUser?.id))
+  const scheduledMatches = initialMatches?.filter((m) =>
+    (m.status === 'scheduled' || m.status === 'pending_verification') &&
+    (m.defender_id === currentUser?.id || m.challenger_id === currentUser?.id)
+  )
 
   const handleDecline = async (matchId: string) => {
     await declineChallenge(matchId)
@@ -59,7 +72,8 @@ export default function DashboardClient({ profiles, currentUser, initialMatches,
   // Check if a player is within challenge range (±5 ranks)
   const canChallenge = (player: Profile) => {
     if (!currentUser || player.id === currentUser.id) return false
-    return Math.abs(player.ladder_rank - currentUser.ladder_rank) <= 5
+    if (currentUser.ladder_rank === 1) return true
+    return Math.abs(player.ladder_rank - currentUser.ladder_rank) <= challengeRange
   }
 
   return (
@@ -75,6 +89,11 @@ export default function DashboardClient({ profiles, currentUser, initialMatches,
           </div>
           <div className="flex items-center gap-3">
             <NotificationCenter userId={currentUser?.id} />
+            {currentUser?.role === 'admin' && (
+              <Link href="/admin" className="text-[10px] font-black text-emerald-500 uppercase tracking-widest">
+                Admin
+              </Link>
+            )}
             <Link href="/profile" className="p-2 bg-white/5 rounded-full">
               <User className="w-4 h-4 text-slate-400" />
             </Link>
@@ -142,57 +161,66 @@ export default function DashboardClient({ profiles, currentUser, initialMatches,
       {/* Main Standings List */}
       <div className="px-4 pt-4">
         <h2 className="text-[10px] font-black uppercase text-slate-500 tracking-[0.3em] mb-3">League Standings</h2>
-        <div className="space-y-2">
-          {profiles?.map((player, index) => {
-            const isCurrentUser = player.id === currentUser?.id
-            const challengeable = canChallenge(player)
+        {profiles.length === 0 ? (
+          <div className="bg-[#121721] p-6 rounded-2xl border border-white/5 text-center">
+            <p className="text-sm font-bold">No players yet</p>
+            <p className="text-[10px] text-slate-500 uppercase font-black mt-2">
+              Ask an admin to seed the ladder.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {profiles?.map((player, index) => {
+              const isCurrentUser = player.id === currentUser?.id
+              const challengeable = canChallenge(player)
 
-            return (
-              <div
-                key={player.id}
-                className={`bg-[#121721] p-4 rounded-2xl border flex items-center gap-3 ${
-                  isCurrentUser ? 'border-emerald-500/50 bg-emerald-500/5' :
-                  index === 0 ? 'border-yellow-500/30' : 'border-white/5'
-                }`}
-              >
-                {/* Rank */}
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-black text-sm ${
-                  index === 0 ? 'bg-yellow-500/20 text-yellow-500' :
-                  index === 1 ? 'bg-slate-400/20 text-slate-400' :
-                  index === 2 ? 'bg-amber-600/20 text-amber-600' :
-                  isCurrentUser ? 'bg-emerald-500/20 text-emerald-500' :
-                  'bg-white/5 text-slate-500'
-                }`}>
-                  {index === 0 ? <Crown className="w-5 h-5" /> : player.ladder_rank}
-                </div>
-
-                {/* Player Info */}
-                <div className="flex-1 min-w-0">
-                  <p className={`font-bold text-sm truncate ${isCurrentUser ? 'text-emerald-500' : 'text-white'}`}>
-                    {player.full_name} {isCurrentUser && '(You)'}
-                  </p>
-                  <p className="text-[10px] text-slate-500 uppercase font-black">
-                    Fargo {player.fargo_rating}
-                  </p>
-                </div>
-
-                {/* Challenge Button or Stats */}
-                {challengeable ? (
-                  <button
-                    onClick={() => setSelectedRival(player)}
-                    className="bg-emerald-500 p-3 rounded-xl hover:bg-emerald-400 transition-all active:scale-95"
-                  >
-                    <Zap className="w-5 h-5 text-white fill-white" />
-                  </button>
-                ) : !isCurrentUser ? (
-                  <div className="text-right">
-                    <p className="text-xs font-black text-slate-600">{player.wins || 0}-{player.losses || 0}</p>
+              return (
+                <div
+                  key={player.id}
+                  className={`bg-[#121721] p-4 rounded-2xl border flex items-center gap-3 ${
+                    isCurrentUser ? 'border-emerald-500/50 bg-emerald-500/5' :
+                    index === 0 ? 'border-yellow-500/30' : 'border-white/5'
+                  }`}
+                >
+                  {/* Rank */}
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center font-black text-sm ${
+                    index === 0 ? 'bg-yellow-500/20 text-yellow-500' :
+                    index === 1 ? 'bg-slate-400/20 text-slate-400' :
+                    index === 2 ? 'bg-amber-600/20 text-amber-600' :
+                    isCurrentUser ? 'bg-emerald-500/20 text-emerald-500' :
+                    'bg-white/5 text-slate-500'
+                  }`}>
+                    {index === 0 ? <Crown className="w-5 h-5" /> : player.ladder_rank}
                   </div>
-                ) : null}
-              </div>
-            )
-          })}
-        </div>
+
+                  {/* Player Info */}
+                  <div className="flex-1 min-w-0">
+                    <p className={`font-bold text-sm truncate ${isCurrentUser ? 'text-emerald-500' : 'text-white'}`}>
+                      {player.full_name} {isCurrentUser && '(You)'}
+                    </p>
+                    <p className="text-[10px] text-slate-500 uppercase font-black">
+                      Fargo {player.fargo_rating}
+                    </p>
+                  </div>
+
+                  {/* Challenge Button or Stats */}
+                  {challengeable ? (
+                    <button
+                      onClick={() => setSelectedRival(player)}
+                      className="bg-emerald-500 p-3 rounded-xl hover:bg-emerald-400 transition-all active:scale-95"
+                    >
+                      <Zap className="w-5 h-5 text-white fill-white" />
+                    </button>
+                  ) : !isCurrentUser ? (
+                    <div className="text-right">
+                      <p className="text-xs font-black text-slate-600">{player.wins || 0}-{player.losses || 0}</p>
+                    </div>
+                  ) : null}
+                </div>
+              )
+            })}
+          </div>
+        )}
       </div>
 
       {/* Challenge Drawer for selected rival */}
@@ -202,7 +230,14 @@ export default function DashboardClient({ profiles, currentUser, initialMatches,
           onClose={() => setSelectedRival(null)}
         />
       )}
-      {activeMatch && <ResultDrawer match={activeMatch} profiles={profiles} onClose={() => setActiveMatch(null)} />}
+      {activeMatch && (
+        <ResultDrawer
+          match={activeMatch}
+          profiles={profiles}
+          currentUserId={currentUser.id}
+          onClose={() => setActiveMatch(null)}
+        />
+      )}
       {pendingChallenge && (
         <ScheduleDrawer
           match={pendingChallenge}

@@ -88,24 +88,45 @@ const PLAYERS = [
   { name: "Kelly Smail", rating: 303, robustness: 236 }
 ]
 
+const EMAIL_OVERRIDES: Record<string, string> = {
+  "Chase Dalin": "chase.dalin@gmail.com"
+}
+
+async function listAllUsers() {
+  const perPage = 1000
+  let page = 1
+  const users = []
+  while (true) {
+    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage })
+    if (error) {
+      throw error
+    }
+    users.push(...data.users)
+    if (data.users.length < perPage) break
+    page += 1
+  }
+  return users
+}
+
 async function seed() {
+  const existingUsers = await listAllUsers()
+  const userByEmail = new Map(existingUsers.map((u) => [u.email, u.id]))
   console.log(`🎱 Seeding ${PLAYERS.length} players...`)
 
   for (let i = 0; i < PLAYERS.length; i++) {
     const p = PLAYERS[i]
     const rank = i + 1
-    const email = `${p.name.toLowerCase().replace(/[^a-z0-9]/g, '.')}@league.com`
+    const email = EMAIL_OVERRIDES[p.name] || `${p.name.toLowerCase().replace(/[^a-z0-9]/g, '.')}@league.com`
     const password = 'ChangeMe123!'
 
     try {
       // Check if user exists
-      const { data: existingUsers } = await supabase.auth.admin.listUsers()
-      const existing = existingUsers.users.find(u => u.email === email)
-      
+      const existingId = userByEmail.get(email)
+
       let userId: string
 
-      if (existing) {
-        userId = existing.id
+      if (existingId) {
+        userId = existingId
         console.log(`   User exists: ${p.name} (${rank})`)
       } else {
         const { data, error } = await supabase.auth.admin.createUser({
@@ -116,6 +137,7 @@ async function seed() {
         })
         if (error) throw error
         userId = data.user.id
+        userByEmail.set(email, userId)
         console.log(`   Created user: ${p.name} (${rank})`)
       }
 

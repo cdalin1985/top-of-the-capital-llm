@@ -2,36 +2,45 @@
 import { useState } from 'react'
 import { X, Trophy, Minus, Plus } from 'lucide-react'
 import { submitMatchResult } from '@/app/actions/matches'
+import type { MatchResult } from '@/types/database'
 
-interface Profile {
-  id: string
-  full_name: string
-}
-
-interface Match {
+interface ResultDrawerMatch {
   id: string
   challenger_id: string
   defender_id: string
   discipline: string
   race_to: number
+  status?: string
+  challenger_result?: MatchResult | null
+  defender_result?: MatchResult | null
 }
 
 interface ResultDrawerProps {
-  match: Match
-  profiles: Profile[]
+  match: ResultDrawerMatch
+  profiles: { id: string; full_name: string }[]
+  currentUserId: string
   onClose: () => void
 }
 
-export default function ResultDrawer({ match, profiles, onClose }: ResultDrawerProps) {
-  const [challengerScore, setChallengerScore] = useState(0)
-  const [defenderScore, setDefenderScore] = useState(0)
+export default function ResultDrawer({ match, profiles, currentUserId, onClose }: ResultDrawerProps) {
+  const isChallenger = currentUserId === match.challenger_id
+  const myResult = isChallenger ? match.challenger_result : match.defender_result
+
+  const [challengerScore, setChallengerScore] = useState(myResult?.score_challenger ?? 0)
+  const [defenderScore, setDefenderScore] = useState(myResult?.score_defender ?? 0)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const challenger = profiles?.find((p) => p.id === match.challenger_id)
   const defender = profiles?.find((p) => p.id === match.defender_id)
 
   const winnerId = challengerScore > defenderScore ? match.challenger_id : match.defender_id
-  const canSubmit = (challengerScore >= match.race_to || defenderScore >= match.race_to) && challengerScore !== defenderScore
+  const isPendingVerification = match.status === 'pending_verification'
+  const hasSubmitted = Boolean(myResult)
+  const isLocked = isPendingVerification && hasSubmitted
+  const canSubmit =
+    !isLocked &&
+    (challengerScore >= match.race_to || defenderScore >= match.race_to) &&
+    challengerScore !== defenderScore
 
   const handleSubmit = async () => {
     if (!canSubmit) return
@@ -60,6 +69,12 @@ export default function ResultDrawer({ match, profiles, onClose }: ResultDrawerP
           {match.discipline} • Race to {match.race_to}
         </p>
 
+        {isPendingVerification && (
+          <div className="mb-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-center text-[10px] font-black uppercase text-emerald-400">
+            {hasSubmitted ? 'Result submitted. Waiting for opponent.' : 'Opponent submitted a result. Please confirm.'}
+          </div>
+        )}
+
         {/* Challenger Score */}
         <div className={`p-4 rounded-2xl border mb-4 ${challengerScore > defenderScore ? 'border-emerald-500 bg-emerald-500/10' : 'border-white/5 bg-white/5'}`}>
           <div className="flex justify-between items-center">
@@ -70,14 +85,16 @@ export default function ResultDrawer({ match, profiles, onClose }: ResultDrawerP
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setChallengerScore(Math.max(0, challengerScore - 1))}
-                className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10"
+                disabled={isLocked || isSubmitting}
+                className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10 disabled:opacity-40"
               >
                 <Minus className="w-4 h-4" />
               </button>
               <span className="text-3xl font-black w-12 text-center">{challengerScore}</span>
               <button
                 onClick={() => setChallengerScore(Math.min(match.race_to, challengerScore + 1))}
-                className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10"
+                disabled={isLocked || isSubmitting}
+                className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10 disabled:opacity-40"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -95,14 +112,16 @@ export default function ResultDrawer({ match, profiles, onClose }: ResultDrawerP
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setDefenderScore(Math.max(0, defenderScore - 1))}
-                className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10"
+                disabled={isLocked || isSubmitting}
+                className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10 disabled:opacity-40"
               >
                 <Minus className="w-4 h-4" />
               </button>
               <span className="text-3xl font-black w-12 text-center">{defenderScore}</span>
               <button
                 onClick={() => setDefenderScore(Math.min(match.race_to, defenderScore + 1))}
-                className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10"
+                disabled={isLocked || isSubmitting}
+                className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10 disabled:opacity-40"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -125,7 +144,7 @@ export default function ResultDrawer({ match, profiles, onClose }: ResultDrawerP
           disabled={!canSubmit || isSubmitting}
           className="w-full bg-emerald-600 py-5 rounded-2xl font-black uppercase tracking-widest disabled:opacity-20"
         >
-          {isSubmitting ? 'Submitting...' : 'Confirm Result'}
+          {isSubmitting ? 'Submitting...' : isLocked ? 'Waiting for Confirmation' : 'Confirm Result'}
         </button>
       </div>
     </div>

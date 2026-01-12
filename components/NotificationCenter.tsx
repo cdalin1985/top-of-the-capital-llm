@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
-import { Bell, Trophy, Zap, Calendar, TrendingUp, Check } from 'lucide-react'
+import { Bell, Trophy, Zap, Calendar, TrendingUp, Check, AlertTriangle, Clock } from 'lucide-react'
 import { createClient } from '@/utils/supabase/client'
 import { Notification, NotificationType } from '@/types/database'
 import { formatDistanceToNow } from 'date-fns'
@@ -11,6 +11,8 @@ const notificationIcons: Record<NotificationType, React.ReactNode> = {
   match_scheduled: <Calendar className="w-4 h-4 text-blue-500" />,
   match_completed: <Trophy className="w-4 h-4 text-amber-500" />,
   rank_changed: <TrendingUp className="w-4 h-4 text-purple-500" />,
+  dispute_created: <AlertTriangle className="w-4 h-4 text-red-500" />,
+  challenge_expired: <Clock className="w-4 h-4 text-orange-500" />,
 }
 
 export default function NotificationCenter({ userId }: { userId: string }) {
