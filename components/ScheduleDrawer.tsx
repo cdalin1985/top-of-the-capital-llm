@@ -13,7 +13,7 @@ interface Venue {
 interface Profile {
   id: string
   full_name: string
-  ladder_rank: number
+  ladder_rank: number | null
 }
 
 interface Match {

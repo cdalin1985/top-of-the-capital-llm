@@ -6,7 +6,7 @@ import { createChallenge } from '@/app/actions/matches'
 interface Player {
   id: string
   full_name: string
-  ladder_rank: number
+  ladder_rank: number | null
   fargo_rating: number
 }
 
