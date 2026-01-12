@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run build:*)",
+      "Bash(npm run dev:*)",
+      "Bash(timeout:*)",
+      "Bash(npm run lint)",
+      "Bash(npx tsc:*)",
+      "Bash(npm run lint:*)",
+      "Bash(gh repo create:*)",
+      "Bash(git add:*)",
+      "Bash(git commit -m \"$\\(cat <<''EOF''\nUpdate README with project documentation\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
+      "Bash(git push)",
+      "Bash(npm audit:*)",
+      "Bash(npm view:*)",
+      "Bash(git commit -m \"$\\(cat <<''EOF''\nFix security vulnerabilities by removing onesignal-node\n\nReplace onesignal-node \\(which uses deprecated request library with\nunfixed vulnerabilities\\) with direct OneSignal REST API calls using\nnative fetch. This eliminates all 7 npm audit vulnerabilities.\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")"
+    ]
+  }
+}

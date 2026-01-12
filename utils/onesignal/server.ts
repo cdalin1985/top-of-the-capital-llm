@@ -1,9 +1,5 @@
-import OneSignal from 'onesignal-node'
-
 const ONESIGNAL_APP_ID = process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID!
 const ONESIGNAL_API_KEY = process.env.ONESIGNAL_API_KEY!
-
-const client = new OneSignal.Client(ONESIGNAL_APP_ID, ONESIGNAL_API_KEY)
 
 interface PushNotificationParams {
   userIds: string[]
@@ -27,6 +23,7 @@ export async function sendPushNotification({
 
   try {
     const notification: Record<string, unknown> = {
+      app_id: ONESIGNAL_APP_ID,
       include_aliases: {
         external_id: userIds,
       },
@@ -43,7 +40,20 @@ export async function sendPushNotification({
       notification.url = url
     }
 
-    await client.createNotification(notification)
+    const response = await fetch('https://onesignal.com/api/v1/notifications', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Basic ${ONESIGNAL_API_KEY}`,
+      },
+      body: JSON.stringify(notification),
+    })
+
+    if (!response.ok) {
+      const error = await response.text()
+      throw new Error(`OneSignal API error: ${error}`)
+    }
+
     console.log('Push notification sent successfully')
     return true
   } catch (error) {
@@ -65,6 +75,7 @@ export async function sendPushToAll({
 
   try {
     const notification: Record<string, unknown> = {
+      app_id: ONESIGNAL_APP_ID,
       included_segments: ['All'],
       headings: { en: title },
       contents: { en: body },
@@ -78,7 +89,20 @@ export async function sendPushToAll({
       notification.url = url
     }
 
-    await client.createNotification(notification)
+    const response = await fetch('https://onesignal.com/api/v1/notifications', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Basic ${ONESIGNAL_API_KEY}`,
+      },
+      body: JSON.stringify(notification),
+    })
+
+    if (!response.ok) {
+      const error = await response.text()
+      throw new Error(`OneSignal API error: ${error}`)
+    }
+
     console.log('Push notification sent to all users')
     return true
   } catch (error) {

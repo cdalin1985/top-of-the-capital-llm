@@ -198,13 +198,11 @@ export default function DashboardClient({ profiles, currentUser, initialMatches,
       {/* Challenge Drawer for selected rival */}
       {selectedRival && (
         <ChallengeDrawer
-          profiles={profiles}
-          currentUser={currentUser}
           selectedPlayer={selectedRival}
           onClose={() => setSelectedRival(null)}
         />
       )}
-      {activeMatch && <ResultDrawer match={activeMatch} profiles={profiles} currentUser={currentUser} onClose={() => setActiveMatch(null)} />}
+      {activeMatch && <ResultDrawer match={activeMatch} profiles={profiles} onClose={() => setActiveMatch(null)} />}
       {pendingChallenge && (
         <ScheduleDrawer
           match={pendingChallenge}
