@@ -1,7 +1,8 @@
 'use client'
 import { useState } from 'react'
 import Link from 'next/link'
-import { Zap, Trophy, Bell, Swords, User, Crown } from 'lucide-react'
+import { Zap, User, Crown } from 'lucide-react'
+import ActionCenter from './ActionCenter'
 import ChallengeDrawer from './ChallengeDrawer'
 import ResultDrawer from './ResultDrawer'
 import ScheduleDrawer from './ScheduleDrawer'
@@ -9,34 +10,12 @@ import NotificationCenter from './NotificationCenter'
 import OneSignalProvider from './OneSignalProvider'
 import { signOut } from '@/app/actions/auth'
 import { declineChallenge } from '@/app/actions/matches'
+import { useRouter } from 'next/navigation'
+import type { Match, Profile, MatchResult } from '@/types/database'
 
-interface Profile {
-  id: string
-  full_name: string
-  ladder_rank: number
-  fargo_rating: number
+interface DashboardProfile extends Profile {
   wins?: number
   losses?: number
-  role?: string
-}
-
-interface MatchResult {
-  winner_id: string
-  score_challenger: number
-  score_defender: number
-}
-
-interface Match {
-  id: string
-  challenger_id: string
-  defender_id: string
-  status: string
-  discipline: string
-  race_to: number
-  venue_id?: string
-  scheduled_time?: string
-  challenger_result?: MatchResult | null
-  defender_result?: MatchResult | null
 }
 
 interface Venue {
@@ -46,23 +25,18 @@ interface Venue {
 }
 
 interface DashboardClientProps {
-  profiles: Profile[]
-  currentUser: Profile
+  profiles: DashboardProfile[]
+  currentUser: DashboardProfile
   initialMatches: Match[]
   venues: Venue[]
   challengeRange?: number
 }
 
 export default function DashboardClient({ profiles, currentUser, initialMatches, venues, challengeRange = 5 }: DashboardClientProps) {
-  const [selectedRival, setSelectedRival] = useState<Profile | null>(null)
+  const router = useRouter()
+  const [selectedRival, setSelectedRival] = useState<DashboardProfile | null>(null)
   const [activeMatch, setActiveMatch] = useState<Match | null>(null)
   const [pendingChallenge, setPendingChallenge] = useState<Match | null>(null)
-
-  const pendingMatches = initialMatches?.filter((m) => m.status === 'challenged' && m.defender_id === currentUser?.id)
-  const scheduledMatches = initialMatches?.filter((m) =>
-    (m.status === 'scheduled' || m.status === 'pending_verification') &&
-    (m.defender_id === currentUser?.id || m.challenger_id === currentUser?.id)
-  )
 
   const handleDecline = async (matchId: string) => {
     await declineChallenge(matchId)
@@ -70,9 +44,11 @@ export default function DashboardClient({ profiles, currentUser, initialMatches,
   }
 
   // Check if a player is within challenge range (±5 ranks)
-  const canChallenge = (player: Profile) => {
+  const canChallenge = (player: DashboardProfile) => {
     if (!currentUser || player.id === currentUser.id) return false
     if (currentUser.ladder_rank === 1) return true
+    // Handle null rank (unranked players)
+    if (player.ladder_rank === null || currentUser.ladder_rank === null) return false
     return Math.abs(player.ladder_rank - currentUser.ladder_rank) <= challengeRange
   }
 
@@ -102,61 +78,15 @@ export default function DashboardClient({ profiles, currentUser, initialMatches,
         </div>
       </header>
 
-      {/* Pending Challenges Banner */}
-      {pendingMatches?.length > 0 && (
-        <div className="px-4 pt-4">
-          <div className="space-y-2">
-            {pendingMatches.map((match) => {
-              const challenger = profiles?.find((p) => p.id === match.challenger_id)
-              return (
-                <button
-                  key={match.id}
-                  onClick={() => setPendingChallenge(match)}
-                  className="w-full bg-emerald-500/10 border border-emerald-500/30 p-3 rounded-2xl flex items-center justify-between hover:bg-emerald-500/20 transition-all"
-                >
-                  <div className="flex items-center gap-3">
-                    <Swords className="w-5 h-5 text-emerald-500" />
-                    <div className="text-left">
-                      <p className="text-sm font-bold text-white">{challenger?.full_name} challenged you!</p>
-                      <p className="text-[10px] text-emerald-500 uppercase font-black">{match.discipline} • Race to {match.race_to}</p>
-                    </div>
-                  </div>
-                  <Bell className="w-4 h-4 text-emerald-500 animate-pulse" />
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Scheduled Matches */}
-      {scheduledMatches?.length > 0 && (
-        <div className="px-4 pt-4">
-          <h2 className="text-[10px] font-black uppercase text-slate-500 tracking-[0.3em] mb-2">Upcoming Matches</h2>
-          <div className="space-y-2">
-            {scheduledMatches.map((match) => {
-              const venue = venues?.find((v) => v.id === match.venue_id)
-              const opponent = profiles?.find((p) =>
-                p.id === (match.challenger_id === currentUser?.id ? match.defender_id : match.challenger_id)
-              )
-              const scheduledDate = match.scheduled_time ? new Date(match.scheduled_time).toLocaleDateString('en-US', {
-                weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
-              }) : 'TBD'
-              return (
-                <div key={match.id} className="bg-[#121721] p-4 rounded-2xl border border-white/5 flex justify-between items-center">
-                  <div>
-                    <p className="font-bold text-sm">vs {opponent?.full_name}</p>
-                    <p className="text-[10px] text-emerald-500 uppercase font-black">{venue?.name} • {scheduledDate}</p>
-                  </div>
-                  <button onClick={() => setActiveMatch(match)} className="bg-emerald-500/20 p-2 rounded-xl hover:bg-emerald-500/30 transition-all">
-                    <Trophy className="w-4 h-4 text-emerald-500" />
-                  </button>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
+      {/* Action Center - Dynamic To-Do List */}
+      <ActionCenter
+        currentUser={currentUser}
+        matches={initialMatches}
+        profiles={profiles}
+        onOpenSchedule={setPendingChallenge}
+        onOpenResult={setActiveMatch}
+        onOpenLive={(id) => router.push(`/match/${id}/live`)}
+      />
 
       {/* Main Standings List */}
       <div className="px-4 pt-4">
@@ -177,10 +107,11 @@ export default function DashboardClient({ profiles, currentUser, initialMatches,
               return (
                 <div
                   key={player.id}
-                  className={`bg-[#121721] p-4 rounded-2xl border flex items-center gap-3 ${
+                  className={`bg-[#121721] p-4 rounded-2xl border flex items-center gap-3 transition-all duration-300 animate-fade-in-up delay-${Math.min(index * 75, 700)} ${
                     isCurrentUser ? 'border-emerald-500/50 bg-emerald-500/5' :
-                    index === 0 ? 'border-yellow-500/30' : 'border-white/5'
+                    index === 0 ? 'border-yellow-500/30' : 'border-white/5 hover:bg-white/5'
                   }`}
+                  style={{ animationFillMode: 'both' }}
                 >
                   {/* Rank */}
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center font-black text-sm ${

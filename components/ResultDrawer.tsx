@@ -57,10 +57,10 @@ export default function ResultDrawer({ match, profiles, currentUserId, onClose }
 
   return (
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/80 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md bg-[#06080f] rounded-t-[3rem] p-8 border-t border-emerald-500/30">
+      <div className="w-full max-w-md bg-[#06080f] rounded-t-[3rem] p-8 border-t border-emerald-500/30 animate-scale-in origin-bottom">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-black uppercase italic">Submit Result</h2>
-          <button onClick={onClose} className="p-2 bg-white/5 rounded-full">
+          <button onClick={onClose} className="p-2 bg-white/5 rounded-full hover:bg-white/10 transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -70,13 +70,13 @@ export default function ResultDrawer({ match, profiles, currentUserId, onClose }
         </p>
 
         {isPendingVerification && (
-          <div className="mb-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-center text-[10px] font-black uppercase text-emerald-400">
+          <div className="mb-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-center text-[10px] font-black uppercase text-emerald-400 animate-pulse">
             {hasSubmitted ? 'Result submitted. Waiting for opponent.' : 'Opponent submitted a result. Please confirm.'}
           </div>
         )}
 
         {/* Challenger Score */}
-        <div className={`p-4 rounded-2xl border mb-4 ${challengerScore > defenderScore ? 'border-emerald-500 bg-emerald-500/10' : 'border-white/5 bg-white/5'}`}>
+        <div className={`p-4 rounded-2xl border mb-4 transition-colors ${challengerScore > defenderScore ? 'border-emerald-500 bg-emerald-500/10' : 'border-white/5 bg-white/5'}`}>
           <div className="flex justify-between items-center">
             <div>
               <p className="font-bold text-sm">{challenger?.full_name || 'Challenger'}</p>
@@ -86,15 +86,15 @@ export default function ResultDrawer({ match, profiles, currentUserId, onClose }
               <button
                 onClick={() => setChallengerScore(Math.max(0, challengerScore - 1))}
                 disabled={isLocked || isSubmitting}
-                className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10 disabled:opacity-40"
+                className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10 disabled:opacity-40 transition-all active:scale-90"
               >
                 <Minus className="w-4 h-4" />
               </button>
-              <span className="text-3xl font-black w-12 text-center">{challengerScore}</span>
+              <span className="text-3xl font-black w-12 text-center tabular-nums">{challengerScore}</span>
               <button
                 onClick={() => setChallengerScore(Math.min(match.race_to, challengerScore + 1))}
                 disabled={isLocked || isSubmitting}
-                className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10 disabled:opacity-40"
+                className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10 disabled:opacity-40 transition-all active:scale-90"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -103,7 +103,7 @@ export default function ResultDrawer({ match, profiles, currentUserId, onClose }
         </div>
 
         {/* Defender Score */}
-        <div className={`p-4 rounded-2xl border mb-6 ${defenderScore > challengerScore ? 'border-emerald-500 bg-emerald-500/10' : 'border-white/5 bg-white/5'}`}>
+        <div className={`p-4 rounded-2xl border mb-6 transition-colors ${defenderScore > challengerScore ? 'border-emerald-500 bg-emerald-500/10' : 'border-white/5 bg-white/5'}`}>
           <div className="flex justify-between items-center">
             <div>
               <p className="font-bold text-sm">{defender?.full_name || 'Defender'}</p>
@@ -113,15 +113,15 @@ export default function ResultDrawer({ match, profiles, currentUserId, onClose }
               <button
                 onClick={() => setDefenderScore(Math.max(0, defenderScore - 1))}
                 disabled={isLocked || isSubmitting}
-                className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10 disabled:opacity-40"
+                className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10 disabled:opacity-40 transition-all active:scale-90"
               >
                 <Minus className="w-4 h-4" />
               </button>
-              <span className="text-3xl font-black w-12 text-center">{defenderScore}</span>
+              <span className="text-3xl font-black w-12 text-center tabular-nums">{defenderScore}</span>
               <button
                 onClick={() => setDefenderScore(Math.min(match.race_to, defenderScore + 1))}
                 disabled={isLocked || isSubmitting}
-                className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10 disabled:opacity-40"
+                className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10 disabled:opacity-40 transition-all active:scale-90"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -131,7 +131,7 @@ export default function ResultDrawer({ match, profiles, currentUserId, onClose }
 
         {/* Winner Preview */}
         {canSubmit && (
-          <div className="flex items-center justify-center gap-2 mb-6 text-emerald-500">
+          <div className="flex items-center justify-center gap-2 mb-6 text-emerald-500 animate-fade-in-up">
             <Trophy className="w-4 h-4" />
             <p className="text-xs font-black uppercase">
               {challengerScore > defenderScore ? challenger?.full_name : defender?.full_name} wins!
@@ -142,7 +142,7 @@ export default function ResultDrawer({ match, profiles, currentUserId, onClose }
         <button
           onClick={handleSubmit}
           disabled={!canSubmit || isSubmitting}
-          className="w-full bg-emerald-600 py-5 rounded-2xl font-black uppercase tracking-widest disabled:opacity-20"
+          className="w-full bg-emerald-600 hover:bg-emerald-500 py-5 rounded-2xl font-black uppercase tracking-widest disabled:opacity-20 transition-all active:scale-95 shadow-[0_0_30px_rgba(16,185,129,0.2)]"
         >
           {isSubmitting ? 'Submitting...' : isLocked ? 'Waiting for Confirmation' : 'Confirm Result'}
         </button>

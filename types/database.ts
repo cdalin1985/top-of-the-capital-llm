@@ -2,7 +2,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type NotificationType = 'challenge_received' | 'challenge_accepted' | 'match_scheduled' | 'match_completed' | 'rank_changed' | 'dispute_created' | 'challenge_expired';
 
-export type MatchStatus = 'challenged' | 'scheduled' | 'pending_verification' | 'completed' | 'disputed' | 'cancelled';
+export type MatchStatus = 'challenged' | 'scheduled' | 'in_progress' | 'pending_verification' | 'completed' | 'disputed' | 'cancelled';
 
 export type DisciplineType = '8ball' | '9ball' | '10ball';
 
@@ -54,6 +54,14 @@ export interface Match {
   challenger_result?: MatchResult;
   defender_result?: MatchResult;
   is_forfeit: boolean;
+  
+  // Streaming & Live Scoring
+  mux_stream_id?: string | null;
+  mux_playback_id?: string | null;
+  is_live: boolean;
+  current_score_challenger: number;
+  current_score_defender: number;
+
   created_at: string;
   updated_at: string;
 }

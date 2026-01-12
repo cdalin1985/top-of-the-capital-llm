@@ -43,10 +43,10 @@ export default function ChallengeDrawer({ selectedPlayer, onClose }: ChallengeDr
 
   return (
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/80 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md bg-[#06080f] rounded-t-[3rem] p-8 border-t border-emerald-500/30">
+      <div className="w-full max-w-md bg-[#06080f] rounded-t-[3rem] p-8 border-t border-emerald-500/30 animate-scale-in origin-bottom">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-black uppercase italic">Challenge</h2>
-          <button onClick={onClose} className="p-2 bg-white/5 rounded-full">
+          <button onClick={onClose} className="p-2 bg-white/5 rounded-full hover:bg-white/10 transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -68,10 +68,10 @@ export default function ChallengeDrawer({ selectedPlayer, onClose }: ChallengeDr
               <button
                 key={d.value}
                 onClick={() => setDiscipline(d.value)}
-                className={`p-3 rounded-xl text-sm font-bold ${
+                className={`p-3 rounded-xl text-sm font-bold transition-all active:scale-95 ${
                   discipline === d.value
-                    ? 'bg-emerald-500 text-white'
-                    : 'bg-white/5 text-slate-400 border border-white/5'
+                    ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-900/20'
+                    : 'bg-white/5 text-slate-400 border border-white/5 hover:bg-white/10'
                 }`}
               >
                 {d.label}
@@ -88,10 +88,10 @@ export default function ChallengeDrawer({ selectedPlayer, onClose }: ChallengeDr
               <button
                 key={r}
                 onClick={() => setRaceTo(r)}
-                className={`p-3 rounded-xl text-lg font-black ${
+                className={`p-3 rounded-xl text-lg font-black transition-all active:scale-95 ${
                   raceTo === r
-                    ? 'bg-emerald-500 text-white'
-                    : 'bg-white/5 text-slate-400 border border-white/5'
+                    ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-900/20'
+                    : 'bg-white/5 text-slate-400 border border-white/5 hover:bg-white/10'
                 }`}
               >
                 {r}
@@ -104,7 +104,7 @@ export default function ChallengeDrawer({ selectedPlayer, onClose }: ChallengeDr
         <button
           onClick={handleSend}
           disabled={isSubmitting}
-          className="w-full bg-emerald-600 py-5 rounded-2xl font-black uppercase tracking-widest flex items-center justify-center gap-3 disabled:opacity-50"
+          className="w-full bg-emerald-600 hover:bg-emerald-500 py-5 rounded-2xl font-black uppercase tracking-widest flex items-center justify-center gap-3 disabled:opacity-50 transition-all active:scale-95 shadow-[0_0_30px_rgba(16,185,129,0.2)]"
         >
           <Zap className="w-5 h-5 fill-white" />
           {isSubmitting ? 'Sending...' : 'Send Challenge'}
